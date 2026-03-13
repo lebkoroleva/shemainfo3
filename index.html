@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Информация - Hand-Drawn Infographic</title>
+    <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- EmailJS SDK -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --navy: #0F1A2E; --purple: #3C2E54; --steel: #5D6C83;
+            --graphite: #1C1C1C; --white: #FFFFFF; --light-gray: #F5F5F5;
+            --accent: #E67E22; --success: #27AE60; --error: #E74C3C;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: var(--white);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(93,108,131,0.03) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(60,46,84,0.03) 0%, transparent 20%),
+                linear-gradient(rgba(230, 230, 230, 0.3) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(230, 230, 230, 0.3) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 25px 25px, 25px 25px;
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--graphite);
+            overflow-x: hidden;
+            line-height: 1.5;
+        }
+
+        /* SVG контейнер */
+        #main-svg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 1;
+        }
+
+        .sketch-line { fill: none; stroke: var(--navy); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; }
+        .connector { fill: none; stroke: var(--steel); stroke-width: 2; stroke-linecap: round; opacity: 0.6; stroke-dasharray: 5,5; }
+        .hatch-light { fill: url(#hatchPatternLight); }
+        .hatch-medium { fill: url(#hatchPatternMedium); }
+
+        .container { max-width: 1400px; margin: 0 auto; position: relative; z-index: 2; padding: 0 10px; }
+
+        /* Центральный элемент */
+        .center-wrapper { text-align: center; margin: 30px 0 50px; position: relative; }
+        .main-bubble {
+            display: inline-block; position: relative; padding: 30px 40px;
+            background: var(--white); border: 3px solid var(--navy); border-radius: 50%;
+            box-shadow: 0 0 0 8px var(--white), 0 0 0 11px var(--navy), 8px 8px 0 var(--steel);
+            transition: all 0.3s ease; cursor: pointer;
+        }
+        .main-bubble:hover { transform: rotate(-2deg) scale(1.05); box-shadow: 0 0 0 8px var(--white), 0 0 0 11px var(--navy), 12px 12px 0 var(--purple); }
+        .main-bubble h1 { font-family: 'Patrick Hand', cursive; font-size: clamp(2em, 5vw, 3.2em); color: var(--navy); margin-bottom: 10px; letter-spacing: 2px; }
+        .main-bubble .subtitle { font-size: clamp(0.9em, 2.5vw, 1.1em); color: var(--steel); font-style: italic; max-width: 400px; margin: 0 auto; }
+
+        /* Сетка карточек */
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px; position: relative; margin-bottom: 40px; }
+
+        /* Карточки */
+        .info-card {
+            background: var(--white); border: 2.5px solid var(--navy);
+            border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+            padding: 25px; position: relative; transition: all 0.3s ease;
+            box-shadow: 5px 5px 0 var(--steel); cursor: pointer;
+        }
+        .info-card::before {
+            content: ''; position: absolute; top: -2px; left: -2px; right: -2px; bottom: -2px;
+            background: linear-gradient(45deg, var(--navy), var(--purple));
+            border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+            z-index: -1; opacity: 0; transition: opacity 0.3s ease;
+        }
+        .info-card:hover { transform: translate(-3px, -3px) rotate(1deg); box-shadow: 8px 8px 0 var(--purple); }
+        .info-card:hover::before { opacity: 0.1; }
+        .info-card:active { transform: translate(-1px, -1px) rotate(0.5deg); }
+
+        .card-header { display: flex; align-items: center; margin-bottom: 15px; padding-bottom: 12px; border-bottom: 2px dashed var(--steel); }
+        .card-icon {
+            width: 40px; height: 40px; margin-right: 12px; border: 2px solid var(--navy);
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            background: var(--white); flex-shrink: 0;
+        }
+        .card-icon svg { width: 24px; height: 24px; stroke: var(--navy); fill: none; stroke-width: 2; }
+        .card-header h2 { font-family: 'Patrick Hand', cursive; font-size: clamp(1.3em, 4vw, 1.6em); color: var(--navy); flex: 1; }
+
+        .info-card ul { list-style: none; margin: 12px 0; }
+        .info-card ul li { padding: 8px 0 8px 28px; position: relative; font-size: 0.92em; color: var(--graphite); line-height: 1.4; }
+        .info-card ul li::before {
+            content: ''; position: absolute; left: 8px; top: 50%; transform: translateY(-50%);
+            width: 8px; height: 8px; border: 2px solid var(--purple); border-radius: 50%; background: var(--white);
+        }
+
+        .tag { display: inline-block; margin-top: 12px; padding: 5px 14px; border: 2px solid var(--steel); border-radius: 20px; font-size: 0.82em; font-weight: 600; color: var(--steel); background: var(--white); font-family: 'Patrick Hand', cursive; }
+        
+        .example-box { margin-top: 15px; padding: 15px; border: 2px solid var(--steel); border-radius: 12px; background: repeating-linear-gradient(45deg, var(--white), var(--white) 10px, rgba(93, 108, 131, 0.05) 10px, rgba(93, 108, 131, 0.05) 20px); }
+        .example-row { margin: 6px 0; font-family: 'Patrick Hand', cursive; font-size: 1.05em; }
+        .example-label { color: var(--steel); font-weight: 600; }
+        .highlight-navy { color: var(--navy); font-weight: 700; }
+        .highlight-purple { color: var(--purple); font-weight: 700; }
+
+        /* Таблица */
+        .sketch-table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 12px; }
+        .sketch-table td { padding: 10px; border: 2px solid var(--steel); font-size: 0.88em; }
+        .sketch-table td:first-child { font-weight: 700; color: var(--navy); width: 40%; border-right: 2px dashed var(--steel); font-family: 'Patrick Hand', cursive; }
+
+        /* Сигналы */
+        .signals-container { display: flex; gap: 15px; margin: 15px 0; flex-wrap: wrap; }
+        .signal-box {
+            flex: 1; min-width: 140px; padding: 15px; border: 2px solid var(--steel);
+            border-radius: 12px; text-align: center; position: relative; overflow: hidden;
+        }
+        .signal-box::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; opacity: 0.1; pointer-events: none; }
+        .signal-box.analog::before { background: repeating-linear-gradient(45deg, transparent, transparent 10px, var(--navy) 10px, var(--navy) 11px); }
+        .signal-box.digital::before { background: repeating-linear-gradient(-45deg, transparent, transparent 10px, var(--purple) 10px, var(--purple) 11px); }
+        .signal-title { font-family: 'Patrick Hand', cursive; font-size: 1.15em; color: var(--navy); margin-bottom: 8px; font-weight: 700; }
+        .signal-subtitle { font-size: 0.82em; color: var(--steel); margin-bottom: 12px; font-style: italic; }
+        .wave-svg { width: 100%; height: 45px; margin: 8px 0; }
+
+        /* Summary card */
+        .summary-card {
+            grid-column: 1 / -1; background: var(--navy); border: 3px solid var(--graphite);
+            color: var(--white); text-align: center; padding: 30px 20px; margin-top: 15px;
+            position: relative; overflow: hidden;
+        }
+        .summary-card::before {
+            content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: repeating-linear-gradient(45deg, transparent, transparent 20px, rgba(255,255,255,0.03) 20px, rgba(255,255,255,0.03) 40px);
+            pointer-events: none;
+        }
+        .summary-card .card-header { border-bottom-color: rgba(255,255,255,0.3); justify-content: center; }
+        .summary-card h2 { color: var(--white) !important; }
+        .summary-card .key-icon { font-size: 2.5em; margin-bottom: 12px; }
+        .summary-card p { font-family: 'Patrick Hand', cursive; font-size: clamp(1.2em, 3.5vw, 1.5em); line-height: 1.6; max-width: 700px; margin: 0 auto; position: relative; z-index: 1; }
+        .summary-card .tag { border-color: rgba(255,255,255,0.5); color: var(--white); margin-top: 18px; }
+
+        /* Дудлы и декор */
+        .doodle-corner { position: absolute; width: 35px; height: 35px; opacity: 0.25; pointer-events: none; }
+        .doodle-corner.top-right { top: 8px; right: 8px; }
+        .doodle-corner.bottom-left { bottom: 8px; left: 8px; }
+        
+        .floating-doodle {
+            position: absolute; pointer-events: none; opacity: 0.15;
+            animation: float 20s infinite ease-in-out;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(5deg); }
+        }
+        
+        .sticky-note {
+            position: absolute; padding: 8px 12px; background: #FFF9C4; border: 2px solid var(--steel);
+            border-radius: 8px; font-family: 'Patrick Hand', cursive; font-size: 0.85em;
+            box-shadow: 3px 3px 0 var(--steel); transform: rotate(var(--rot, -3deg));
+            z-index: 3; animation: wiggle 3s infinite ease-in-out;
+        }
+        @keyframes wiggle { 0%, 100% { transform: rotate(var(--rot, -3deg)); } 50% { transform: rotate(calc(var(--rot, -3deg) + 2deg)); } }
+
+        .arrow-decoration {
+            position: absolute; width: 60px; height: 30px; opacity: 0.2;
+            stroke: var(--navy); stroke-width: 2; fill: none; pointer-events: none;
+        }
+
+        /* Модальные окна */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 26, 46, 0.85); z-index: 1000;
+            justify-content: center; align-items: center; padding: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        .modal-content {
+            background: var(--white); border: 3px solid var(--navy);
+            border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+            padding: 30px; max-width: 600px; width: 100%; max-height: 90vh;
+            overflow-y: auto; position: relative; box-shadow: 10px 10px 0 var(--purple);
+            animation: slideIn 0.4s ease;
+        }
+        @keyframes slideIn { from { transform: translateY(30px) rotate(-2deg); opacity: 0; } to { transform: translateY(0) rotate(0); opacity: 1; } }
+        
+        .modal-close {
+            position: absolute; top: 15px; right: 20px; font-size: 2em;
+            color: var(--steel); cursor: pointer; transition: color 0.2s;
+            font-family: 'Patrick Hand', cursive; line-height: 1;
+        }
+        .modal-close:hover { color: var(--navy); transform: rotate(90deg); }
+        
+        .modal-title { font-family: 'Patrick Hand', cursive; font-size: 1.8em; color: var(--navy); margin-bottom: 15px; text-align: center; }
+        .modal-example { background: var(--light-gray); border-left: 4px solid var(--accent); padding: 15px; margin: 15px 0; border-radius: 0 10px 10px 0; }
+        .modal-example strong { color: var(--navy); }
+        .modal-explanation { color: var(--steel); font-style: italic; margin-top: 10px; }
+
+        /* Тест */
+        .quiz-section {
+            background: var(--white); border: 3px solid var(--navy);
+            border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+            padding: 30px 20px; margin: 40px 0; position: relative;
+            box-shadow: 8px 8px 0 var(--steel);
+        }
+        .quiz-section::before {
+            content: '🧠'; position: absolute; top: -15px; left: 20px;
+            font-size: 2em; background: var(--white); padding: 0 10px;
+        }
+        .quiz-title { font-family: 'Patrick Hand', cursive; font-size: clamp(1.5em, 4vw, 2em); color: var(--navy); text-align: center; margin-bottom: 25px; }
+        
+        .quiz-question { margin-bottom: 25px; padding-bottom: 20px; border-bottom: 2px dashed var(--steel); }
+        .quiz-question:last-child { border-bottom: none; }
+        .quiz-question p { font-weight: 600; margin-bottom: 12px; font-size: 1.05em; }
+        
+        .quiz-options { display: flex; flex-direction: column; gap: 10px; }
+        .quiz-option {
+            display: flex; align-items: center; padding: 10px 15px;
+            border: 2px solid var(--steel); border-radius: 12px;
+            cursor: pointer; transition: all 0.2s; background: var(--white);
+        }
+        .quiz-option:hover { border-color: var(--navy); background: rgba(93,108,131,0.05); }
+        .quiz-option.selected { border-color: var(--accent); background: rgba(230,126,34,0.1); }
+        .quiz-option.correct { border-color: var(--success); background: rgba(39,174,96,0.1); }
+        .quiz-option.incorrect { border-color: var(--error); background: rgba(231,76,60,0.1); }
+        
+        .quiz-option input { margin-right: 12px; accent-color: var(--navy); }
+        
+        .quiz-controls { text-align: center; margin-top: 20px; }
+        .btn {
+            padding: 12px 30px; background: var(--navy); color: var(--white);
+            border: none; border-radius: 25px; font-family: 'Patrick Hand', cursive;
+            font-size: 1.1em; cursor: pointer; transition: all 0.3s;
+            box-shadow: 4px 4px 0 var(--steel);
+        }
+        .btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--purple); }
+        .btn:active { transform: translate(-1px, -1px); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        
+        .quiz-result {
+            display: none; text-align: center; padding: 25px;
+            background: var(--light-gray); border-radius: 15px; margin-top: 20px;
+            border: 2px solid var(--steel);
+        }
+        .quiz-result.show { display: block; animation: fadeIn 0.4s; }
+        .score-display { font-size: 2.5em; font-family: 'Patrick Hand', cursive; color: var(--navy); margin: 10px 0; }
+        .score-message { font-size: 1.2em; margin-bottom: 15px; }
+        
+        .email-form { margin-top: 20px; padding-top: 20px; border-top: 2px dashed var(--steel); }
+        .email-form input, .email-form textarea {
+            width: 100%; padding: 10px; margin: 8px 0;
+            border: 2px solid var(--steel); border-radius: 10px;
+            font-family: inherit; font-size: 1em;
+        }
+        .email-form input:focus, .email-form textarea:focus {
+            outline: none; border-color: var(--navy);
+            box-shadow: 0 0 0 3px rgba(15,26,46,0.1);
+        }
+
+        /* Анимации появления */
+        @keyframes sketchIn {
+            0% { opacity: 0; transform: translateY(30px) rotate(-2deg); }
+            100% { opacity: 1; transform: translateY(0) rotate(0); }
+        }
+        .info-card, .main-bubble { animation: sketchIn 0.6s ease-out forwards; opacity: 0; }
+        .info-card:nth-child(1) { animation-delay: 0.1s; }
+        .info-card:nth-child(2) { animation-delay: 0.2s; }
+        .info-card:nth-child(3) { animation-delay: 0.3s; }
+        .info-card:nth-child(4) { animation-delay: 0.4s; }
+        .info-card:nth-child(5) { animation-delay: 0.5s; }
+        .info-card:nth-child(6) { animation-delay: 0.6s; }
+        .info-card:nth-child(7) { animation-delay: 0.7s; }
+        .info-card:nth-child(8) { animation-delay: 0.8s; }
+        .main-bubble { animation-delay: 0s; }
+
+        /* Адаптив */
+        @media (max-width: 768px) {
+            body { padding: 15px 10px; }
+            .info-grid { grid-template-columns: 1fr; gap: 20px; }
+            .signals-container { flex-direction: column; }
+            .main-bubble { padding: 25px 30px; }
+            .modal-content { padding: 25px 20px; margin: 10px; }
+            .quiz-section { padding: 25px 15px; }
+            .btn { width: 100%; max-width: 300px; }
+        }
+
+        @media (max-width: 480px) {
+            .card-header { flex-direction: column; text-align: center; gap: 10px; }
+            .card-icon { margin-right: 0; }
+            .info-card ul li { padding-left: 25px; font-size: 0.9em; }
+            .sketch-table td { font-size: 0.82em; padding: 8px; }
+            .floating-doodle { display: none; } /* Упрощаем для очень маленьких экранов */
+        }
+
+        /* Улучшения доступности */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+        }
+        
+        .info-card:focus-within, .btn:focus, .quiz-option:focus {
+            outline: 3px solid var(--accent); outline-offset: 2px;
+        }
+    </style>
+</head>
+<body>
+    <!-- SVG Definitions -->
+    <svg id="main-svg">
+        <defs>
+            <pattern id="hatchPatternLight" patternUnits="userSpaceOnUse" width="10" height="10" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="10" stroke="rgba(93, 108, 131, 0.1)" stroke-width="1"/>
+            </pattern>
+            <pattern id="hatchPatternMedium" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(93, 108, 131, 0.15)" stroke-width="1"/>
+            </pattern>
+            <marker id="arrowMarker" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L9,3 z" fill="#5D6C83" opacity="0.6"/>
+            </marker>
+        </defs>
+    </svg>
+
+    <!-- Декоративные элементы -->
+    <svg class="floating-doodle" style="top: 5%; left: 5%; width: 60px; height: 60px; animation-delay: -5s;" viewBox="0 0 100 100">
+        <path d="M20,50 Q40,20 60,50 T90,50" fill="none" stroke="#0F1A2E" stroke-width="2" opacity="0.3"/>
+    </svg>
+    <svg class="floating-doodle" style="top: 15%; right: 8%; width: 40px; height: 40px; animation-delay: -12s;" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="30" fill="none" stroke="#3C2E54" stroke-width="2" opacity="0.2" stroke-dasharray="5,3"/>
+    </svg>
+    <div class="sticky-note" style="top: 120px; right: 30px; --rot: 4deg;">💡 Нажми на карточку!</div>
+    <div class="sticky-note" style="bottom: 200px; left: 20px; --rot: -2deg;">📱 Работает на телефоне!</div>
+    
+    <svg class="arrow-decoration" style="top: 30%; left: 2%; transform: rotate(90deg);" viewBox="0 0 100 50">
+        <path d="M10,25 L70,25 M70,25 L60,15 M70,25 L60,35"/>
+    </svg>
+
+    <div class="container">
+        <!-- Центральный элемент -->
+        <div class="center-wrapper">
+            <div class="main-bubble" tabindex="0" role="button" aria-label="Главная тема: Информация">
+                <h1>ИНФОРМАЦИЯ</h1>
+                <div class="subtitle">«Осмысленные данные,<br>помогающие принимать решения»</div>
+            </div>
+        </div>
+
+        <!-- Сетка карточек -->
+        <div class="info-grid">
+            <!-- Card 1 -->
+            <div class="info-card" id="card1" data-modal="modal1" tabindex="0" role="button">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/><path d="M12 6v6l4 2"/><circle cx="12" cy="12" r="3"/></svg>
+                    </div>
+                    <h2>Что такое информация</h2>
+                </div>
+                <p style="margin-bottom: 8px; color: var(--steel); font-size: 0.95em;">Сведения об окружающем мире, которые:</p>
+                <ul>
+                    <li>воспринимаются</li><li>передаются</li><li>хранятся</li><li>обрабатываются</li>
+                </ul>
+                <p style="font-size: 0.95em;">и помогают принимать решения</p>
+                <div class="tag">📌 Базовое понятие</div>
+                <svg class="doodle-corner top-right" viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="none" stroke="#0F1A2E" stroke-width="1.5" opacity="0.3"/></svg>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="info-card" id="card2" data-modal="modal2" tabindex="0" role="button">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4 2 7-6.5-4-6.5 4 2-7L2 9h7z"/></svg>
+                    </div>
+                    <h2>Свойства информации</h2>
+                </div>
+                <ul>
+                    <li><span class="highlight-navy">Объективная</span> — независимая от мнения</li>
+                    <li><span class="highlight-navy">Достоверная</span> — отражает истину</li>
+                    <li><span class="highlight-navy">Полная</span> — достаточная для понимания</li>
+                    <li><span class="highlight-navy">Актуальная</span> — своевременная</li>
+                    <li><span class="highlight-navy">Полезная</span> — помогает в решении</li>
+                    <li><span class="highlight-navy">Понятная</span> — доступна для восприятия</li>
+                </ul>
+                <div class="tag">📝 Ключевая тема ЕГЭ</div>
+            </div>
+
+            <!-- Card 3 -->
+            <div class="info-card" id="card3" data-modal="modal3" tabindex="0" role="button">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="12" r="3"/><path d="M9 12h6" stroke-dasharray="3,2"/><path d="M3 3l18 18" stroke-width="3"/></svg>
+                    </div>
+                    <h2>Информация ≠ данные</h2>
+                </div>
+                <div style="margin: 12px 0; font-size: 0.95em;">
+                    <p style="margin-bottom: 6px;"><strong>Данные</strong> — числа, символы, сигналы</p>
+                    <p><strong>Информация</strong> — осмысленные и полезные данные</p>
+                </div>
+                <div class="example-box">
+                    <div class="example-row"><span class="example-label">«37»</span> → <span class="highlight-navy">данные</span></div>
+                    <div class="example-row"><span class="example-label">«Температура 37°C — опасно»</span> → <span class="highlight-purple">информация</span></div>
+                </div>
+            </div>
+
+            <!-- Card 4 -->
+            <div class="info-card" id="card4" data-modal="modal4" tabindex="0" role="button">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                    </div>
+                    <h2>В разных областях</h2>
+                </div>
+                <table class="sketch-table">
+                    <tr><td>🏛️ Философия</td><td>отражение реальности</td></tr>
+                    <tr><td>🏠 Быт</td><td>полезные сведения</td></tr>
+                    <tr><td>📡 Техника</td><td>сигналы и сообщения</td></tr>
+                    <tr><td>🤖 Кибернетика</td><td>средство управления</td></tr>
+                    <tr><td>💻 Информатика</td><td>данные + обработка</td></tr>
+                </table>
+            </div>
+
+            <!-- Card 5 -->
+            <div class="info-card" id="card5" data-modal="modal5" tabindex="0" role="button">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/><circle cx="15" cy="15" r="2"/></svg>
+                    </div>
+                    <h2>Носитель информации</h2>
+                </div>
+                <ul>
+                    <li>Материальные объекты (книги, диски)</li>
+                    <li>Волны (звук, свет, радио)</li>
+                    <li>Физические состояния (атомы, молекулы)</li>
+                </ul>
+                <div class="example-box" style="text-align: center; border-color: var(--navy);">
+                    <div style="font-size: 1.1em; color: var(--navy); font-weight: 700;">⚠️ Нет носителя — нет информации</div>
+                </div>
+            </div>
+
+            <!-- Card 6 -->
+            <div class="info-card" id="card6" data-modal="modal6" tabindex="0" role="button">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </div>
+                    <h2>По способу восприятия</h2>
+                </div>
+                <ul>
+                    <li>👁️ <strong>Визуальная</strong> — зрение</li>
+                    <li>👂 <strong>Аудиальная</strong> — слух</li>
+                    <li>👃 <strong>Обонятельная</strong> — запах</li>
+                    <li>👅 <strong>Вкусовая</strong> — вкус</li>
+                    <li>✋ <strong>Тактильная</strong> — осязание</li>
+                </ul>
+                <div class="example-box">
+                    <div style="text-align: center; font-style: italic; color: var(--steel); font-size: 0.95em;">🤖 Компьютер не чувствует —<br>он кодирует</div>
+                </div>
+            </div>
+
+            <!-- Card 7 -->
+            <div class="info-card" id="card7" data-modal="modal7" tabindex="0" role="button">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24"><path d="M2 12h4l3-9 6 18 3-9h4"/></svg>
+                    </div>
+                    <h2>Сигналы</h2>
+                </div>
+                <div class="signals-container">
+                    <div class="signal-box analog">
+                        <div class="signal-title">Аналоговая</div>
+                        <div class="signal-subtitle">непрерывная</div>
+                        <svg class="wave-svg" viewBox="0 0 100 40"><path d="M0,20 Q25,0 50,20 T100,20" fill="none" stroke="#0F1A2E" stroke-width="2"/></svg>
+                        <div style="font-size: 0.82em; color: var(--steel);">звук, температура</div>
+                    </div>
+                    <div class="signal-box digital">
+                        <div class="signal-title">Дискретная</div>
+                        <div class="signal-subtitle">прерывистая</div>
+                        <svg class="wave-svg" viewBox="0 0 100 40"><path d="M0,30 L15,30 L15,10 L30,10 L30,30 L45,30 L45,10 L60,10 L60,30 L75,30 L75,10 L90,10 L90,30 L100,30" fill="none" stroke="#3C2E54" stroke-width="2"/></svg>
+                        <div style="font-size: 0.82em; color: var(--steel);">текст, 0 и 1</div>
+                    </div>
+                </div>
+                <div class="example-box" style="text-align: center;">
+                    <div style="color: var(--navy); font-weight: 700; font-size: 0.95em;">💻 Компьютер работает только<br>с дискретной информацией</div>
+                </div>
+            </div>
+
+            <!-- Card 8 -->
+            <div class="info-card" id="card8" data-modal="modal8" tabindex="0" role="button">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M7 9v12M17 9v12"/></svg>
+                    </div>
+                    <h2>Форма представления</h2>
+                </div>
+                <ul>
+                    <li>📄 <strong>Текстовая</strong> — буквы, слова</li>
+                    <li>🔢 <strong>Числовая</strong> — цифры, таблицы</li>
+                    <li>🖼️ <strong>Графическая</strong> — рисунки, схемы</li>
+                    <li>🔊 <strong>Звуковая</strong> — речь, музыка</li>
+                </ul>
+                <div class="tag">📐 Основа заданий на кодирование</div>
+            </div>
+
+            <!-- Summary -->
+            <div class="info-card summary-card" id="summary">
+                <div class="card-header">
+                    <div class="key-icon"></div>
+                    <h2>Итог (summary)</h2>
+                </div>
+                <p>Информация — это не просто данные,<br>а данные, которые имеют смысл<br>и помогают действовать</p>
+                <div class="tag" style="border-color: rgba(255,255,255,0.5); color: white; margin-top: 20px;">✨ Главное правило информатики</div>
+            </div>
+        </div>
+
+        <!-- ТЕСТ -->
+        <section class="quiz-section" id="quiz">
+            <h2 class="quiz-title">🧪 Проверь себя: тест по теме «Информация»</h2>
+            <form id="quiz-form">
+                <!-- Вопросы генерируются через JS -->
+            </form>
+            <div class="quiz-controls">
+                <button type="button" class="btn" id="submit-quiz">✅ Проверить результаты</button>
+            </div>
+            <div class="quiz-result" id="quiz-result">
+                <div class="score-display" id="score">0/10</div>
+                <div class="score-message" id="score-message"></div>
+                <p id="result-details"></p>
+                
+                <div class="email-form" id="email-form-container">
+                    <p style="font-weight: 600; margin-bottom: 10px;">📩 Отправить результаты преподавателю:</p>
+                    <input type="text" id="student-name" placeholder="Ваше имя *" required>
+                    <input type="email" id="student-email" placeholder="Ваш email (для связи)" required>
+                    <textarea id="student-comment" rows="2" placeholder="Комментарий (необязательно)"></textarea>
+                    <button type="button" class="btn" id="send-email" style="background: var(--accent);">📤 Отправить на infosimply2015@gmail.com</button>
+                    <p id="email-status" style="margin-top: 10px; font-size: 0.9em; color: var(--steel);"></p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Модальные окна (примеры) -->
+    <div class="modal" id="modal1">
+        <div class="modal-content">
+            <span class="modal-close" role="button" tabindex="0" aria-label="Закрыть">&times;</span>
+            <h3 class="modal-title">🌍 Пример из жизни</h3>
+            <div class="modal-example">
+                <strong>Ситуация:</strong> Вы видите на улице тёмные тучи и чувствуете запах озона.<br><br>
+                <strong>Данные:</strong> «Тучи», «запах», «влажность 90%»<br>
+                <strong>Информация:</strong> «Скоро будет гроза — лучше взять зонт или остаться дома»
+            </div>
+            <p class="modal-explanation">💡 Информация возникает, когда данные обрабатываются вашим опытом и знаниями, помогая принять решение.</p>
+        </div>
+    </div>
+
+    <div class="modal" id="modal2">
+        <div class="modal-content">
+            <span class="modal-close" role="button" tabindex="0" aria-label="Закрыть">&times;</span>
+            <h3 class="modal-title">✅ Пример: свойства информации</h3>
+            <div class="modal-example">
+                <strong>Прогноз погоды:</strong><br>
+                • <span class="highlight-navy">Объективная</span>: температура 25°C — факт, а не мнение<br>
+                • <span class="highlight-navy">Актуальная</span>: прогноз на сегодня, а не на прошлый месяц<br>
+                • <span class="highlight-navy">Полезная</span>: помогает решить, надеть ли куртку
+            </div>
+            <p class="modal-explanation">⚠️ Если прогноз устарел или неточен — информация теряет свойства и может привести к ошибке.</p>
+        </div>
+    </div>
+
+    <div class="modal" id="modal3">
+        <div class="modal-content">
+            <span class="modal-close" role="button" tabindex="0" aria-label="Закрыть">&times;</span>
+            <h3 class="modal-title">🔢 Данные → Информация</h3>
+            <div class="modal-example">
+                <strong>В больнице:</strong><br>
+                • Данные: «Пульс 120», «Давление 140/90», «Температура 38.5»<br>
+                • Информация: «У пациента признаки инфекции — требуется обследование»
+            </div>
+            <p class="modal-explanation">🩺 Врач превращает данные в информацию, сопоставляя их с медицинскими знаниями и контекстом.</p>
+        </div>
+    </div>
+
+    <div class="modal" id="modal4">
+        <div class="modal-content">
+            <span class="modal-close" role="button" tabindex="0" aria-label="Закрыть">&times;</span>
+            <h3 class="modal-title">🌐 Информация в разных сферах</h3>
+            <div class="modal-example">
+                <strong>Навигатор в машине:</strong><br>
+                • 📡 <em>Техника</em>: GPS-сигналы со спутников (данные)<br>
+                • 🤖 <em>Кибернетика</em>: алгоритм строит маршрут (обработка)<br>
+                • 🏠 <em>Быт</em>: вы видите «Пробка на Ленинском — объехать» (информация для решения)
+            </div>
+            <p class="modal-explanation">🔄 Один и тот же поток данных становится информацией на разных уровнях восприятия.</p>
+        </div>
+    </div>
+
+    <div class="modal" id="modal5">
+        <div class="modal-content">
+            <span class="modal-close" role="button" tabindex="0" aria-label="Закрыть">&times;</span>
+            <h3 class="modal-title">💾 Носители информации</h3>
+            <div class="modal-example">
+                <strong>Семейные фото:</strong><br>
+                • Бумажный альбом (материальный носитель)<br>
+                • Облачное хранилище (электромагнитные сигналы)<br>
+                • Память человека (нейронные связи)<br><br>
+                <strong>Важно:</strong> Если все носители уничтожены — информация утрачена безвозвратно.
+            </div>
+            <p class="modal-explanation">🔐 Поэтому важно делать резервные копии и хранить важное в нескольких местах!</p>
+        </div>
+    </div>
+
+    <div class="modal" id="modal6">
+        <div class="modal-content">
+            <span class="modal-close" role="button" tabindex="0" aria-label="Закрыть">&times;</span>
+            <h3 class="modal-title">👁️ Восприятие информации</h3>
+            <div class="modal-example">
+                <strong>Рецепт пирога:</strong><br>
+                • 👁️ <em>Визуальная</em>: вы читаете текст рецепта<br>
+                • 👂 <em>Аудиальная</em>: мама объясняет по телефону: «Добавь щепотку соли»<br>
+                • ✋ <em>Тактильная</em>: вы чувствуете, что тесто «правильной» консистенции
+            </div>
+            <p class="modal-explanation">🤖 Компьютер «воспринимает» всё как двоичный код — 0 и 1, а человек использует 5 каналов + опыт.</p>
+        </div>
+    </div>
+
+    <div class="modal" id="modal7">
+        <div class="modal-content">
+            <span class="modal-close" role="button" tabindex="0" aria-label="Закрыть">&times;</span>
+            <h3 class="modal-title">📡 Аналоговые и цифровые сигналы</h3>
+            <div class="modal-example">
+                <strong>Запись голоса:</strong><br>
+                • 🎤 <em>Аналоговая</em>: виниловая пластинка — звуковая волна «нарисована» физически<br>
+                • 💻 <em>Цифровая</em>: MP3-файл — звук разбит на дискретные отсчёты (0 и 1)<br><br>
+                <strong>Почему компьютеры цифровые?</strong> Цифровые сигналы устойчивее к помехам и их можно точно копировать.
+            </div>
+            <p class="modal-explanation">🔄 При оцифровке аналоговый сигнал измеряется тысячи раз в секунду — чем чаще, тем точнее.</p>
+        </div>
+    </div>
+
+    <div class="modal" id="modal8">
+        <div class="modal-content">
+            <span class="modal-close" role="button" tabindex="0" aria-label="Закрыть">&times;</span>
+            <h3 class="modal-title">📦 Формы представления</h3>
+            <div class="modal-example">
+                <strong>Расписание уроков:</strong><br>
+                • 📄 <em>Текст</em>: «Понедельник: 1. Математика, 2. Русский...»<br>
+                • 🔢 <em>Таблица</em>: сетка с предметами по времени<br>
+                • 🖼️ <em>Графика</em>: цветная схема с иконками предметов<br>
+                • 🔊 <em>Звук</em>: голосовое напоминание в телефоне
+            </div>
+            <p class="modal-explanation">💡 Выбор формы зависит от задачи: таблица удобна для поиска, графика — для быстрого восприятия.</p>
+        </div>
+    </div>
+
+    <script>
+        // ==================== НАСТРОЙКИ EMAILJS ====================
+        // Замените на свои ключи после регистрации на emailjs.com
+        const EMAILJS_PUBLIC_KEY = "YOUR_PUBLIC_KEY";
+        const EMAILJS_SERVICE_ID = "YOUR_SERVICE_ID";
+        const EMAILJS_TEMPLATE_ID = "YOUR_TEMPLATE_ID";
+        
+        // Инициализация EmailJS (если ключи заданы)
+        if (EMAILJS_PUBLIC_KEY !== "YOUR_PUBLIC_KEY") {
+            emailjs.init(EMAILJS_PUBLIC_KEY);
+        }
+
+        // ==================== ДАННЫЕ ТЕСТА ====================
+        const quizQuestions = [
+            {
+                question: "Что отличает информацию от данных?",
+                options: [
+                    "Информация всегда записана на бумаге",
+                    "Информация — это осмысленные и полезные данные",
+                    "Данные всегда числовые, информация — текстовая",
+                    "Нет отличий, это синонимы"
+                ],
+                correct: 1
+            },
+            {
+                question: "Какое свойство информации означает, что она своевременна?",
+                options: ["Объективность", "Достоверность", "Актуальность", "Полнота"],
+                correct: 2
+            },
+            {
+                question: "Пример аналогового сигнала:",
+                options: ["Текст в сообщении", "Цифровое фото", "Звуковая волна речи", "Двоичный код"],
+                correct: 2
+            },
+            {
+                question: "Почему компьютер работает с дискретной информацией?",
+                options: [
+                    "Так удобнее пользователям",
+                    "Дискретные сигналы устойчивее к помехам и их можно точно копировать",
+                    "Аналоговые сигналы слишком медленные",
+                    "Это историческая случайность"
+                ],
+                correct: 1
+            },
+            {
+                question: "Что НЕ является носителем информации?",
+                options: ["Бумажная книга", "Звуковая волна", "Идея в голове без фиксации", "Флешка"],
+                correct: 2
+            },
+            {
+                question: "Какой канал восприятия использует компьютер?",
+                options: ["Только визуальный", "Все 5 человеческих каналов", "Кодирование в двоичную систему", "Только аудиальный"],
+                correct: 2
+            },
+            {
+                question: "Информация в кибернетике рассматривается как:",
+                options: ["Отражение реальности", "Полезные сведения", "Средство управления системами", "Просто данные"],
+                correct: 2
+            },
+            {
+                question: "Пример преобразования данных в информацию:",
+                options: [
+                    "Число 37 в таблице",
+                    "Список покупок",
+                    "Показание термометра 38.5 + знание, что это высокая температура → вывод: 'болен'",
+                    "Пустой файл на диске"
+                ],
+                correct: 2
+            },
+            {
+                question: "Какая форма представления информации наиболее компактна для чисел?",
+                options: ["Текстовая", "Графическая", "Числовая/табличная", "Звуковая"],
+                correct: 2
+            },
+            {
+                question: "Что произойдёт, если информация потеряет свойство 'достоверность'?",
+                options: [
+                    "Её будет сложнее запомнить",
+                    "Она может привести к ошибочному решению",
+                    "Она перестанет занимать место на носителе",
+                    "Ничего, это необязательное свойство"
+                ],
+                correct: 1
+            }
+        ];
+
+        // ==================== ИНИЦИАЛИЗАЦИЯ ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            // Отрисовка вопросов теста
+            renderQuiz();
+            
+            // Подключение событий для карточек и модальных окон
+            setupModals();
+            
+            // Анимация соединительных линий
+            setTimeout(drawConnectors, 800);
+            
+            // Обработчики для теста
+            setupQuiz();
+            
+            // Параллакс-эффект (отключён на мобильных)
+            if (window.innerWidth > 768) {
+                setupParallax();
+            }
+            
+            // Доступность: открытие модальных окон с клавиатуры
+            setupKeyboardAccess();
+        });
+
+        // ==================== МОДАЛЬНЫЕ ОКНА ====================
+        function setupModals() {
+            // Открытие по клику на карточку
+            document.querySelectorAll('.info-card[data-modal]').forEach(card => {
+                card.addEventListener('click', () => openModal(card.dataset.modal));
+                card.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openModal(card.dataset.modal);
+                    }
+                });
+            });
+            
+            // Закрытие модальных окон
+            document.querySelectorAll('.modal-close').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    closeModal(btn.closest('.modal'));
+                });
+                btn.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        closeModal(btn.closest('.modal'));
+                    }
+                });
+            });
+            
+            // Закрытие по клику вне контента
+            document.querySelectorAll('.modal').forEach(modal => {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) closeModal(modal);
+                });
+            });
+            
+            // Закрытие по Escape
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    document.querySelectorAll('.modal[style*="display: flex"]').forEach(modal => {
+                        closeModal(modal);
+                    });
+                }
+            });
+        }
+
+        function openModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.style.display = 'flex';
+                document.body.style.overflow = 'hidden'; // Блокируем прокрутку фона
+                modal.querySelector('.modal-content').focus();
+            }
+        }
+
+        function closeModal(modal) {
+            if (modal) {
+                modal.style.display = 'none';
+                document.body.style.overflow = '';
+            }
+        }
+
+        function setupKeyboardAccess() {
+            // Делаем карточки фокусируемыми
+            document.querySelectorAll('.info-card[tabindex], .main-bubble[tabindex]').forEach(el => {
+                el.setAttribute('role', 'button');
+                el.setAttribute('aria-haspopup', 'dialog');
+            });
+        }
+
+        // ==================== ТЕСТ ====================
+        function renderQuiz() {
+            const form = document.getElementById('quiz-form');
+            form.innerHTML = quizQuestions.map((q, index) => `
+                <div class="quiz-question" data-index="${index}">
+                    <p>${index + 1}. ${q.question}</p>
+                    <div class="quiz-options">
+                        ${q.options.map((opt, i) => `
+                            <label class="quiz-option">
+                                <input type="radio" name="q${index}" value="${i}">
+                                ${opt}
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function setupQuiz() {
+            // Выбор ответа
+            document.querySelectorAll('.quiz-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    // Убираем выделение у соседних вариантов в том же вопросе
+                    this.closest('.quiz-options').querySelectorAll('.quiz-option').forEach(opt => {
+                        opt.classList.remove('selected');
+                    });
+                    this.classList.add('selected');
+                });
+            });
+            
+            // Проверка результатов
+            document.getElementById('submit-quiz').addEventListener('click', checkQuiz);
+            
+            // Отправка по почте
+            document.getElementById('send-email').addEventListener('click', sendResults);
+        }
+
+        function checkQuiz() {
+            let score = 0;
+            const details = [];
+            
+            quizQuestions.forEach((q, index) => {
+                const selected = document.querySelector(`input[name="q${index}"]:checked`);
+                const questionEl = document.querySelector(`.quiz-question[data-index="${index}"]`);
+                
+                // Сброс стилей
+                questionEl.querySelectorAll('.quiz-option').forEach(opt => {
+                    opt.classList.remove('correct', 'incorrect');
+                });
+                
+                if (selected) {
+                    const answer = parseInt(selected.value);
+                    const optionEl = selected.closest('.quiz-option');
+                    
+                    if (answer === q.correct) {
+                        score++;
+                        optionEl.classList.add('correct');
+                        details.push(`✅ ${index + 1}. Верно`);
+                    } else {
+                        optionEl.classList.add('incorrect');
+                        // Подсветить правильный ответ
+                        questionEl.querySelectorAll('.quiz-option')[q.correct].classList.add('correct');
+                        details.push(`❌ ${index + 1}. Неверно. Правильно: ${q.options[q.correct]}`);
+                    }
+                } else {
+                    details.push(`⚪ ${index + 1}. Не отвечено`);
+                }
+            });
+            
+            // Показ результата
+            const resultEl = document.getElementById('quiz-result');
+            const scoreEl = document.getElementById('score');
+            const messageEl = document.getElementById('score-message');
+            const detailsEl = document.getElementById('result-details');
+            
+            scoreEl.textContent = `${score}/${quizQuestions.length}`;
+            
+            if (score >= 9) {
+                messageEl.textContent = '🌟 Отлично! Вы прекрасно разбираетесь в теме!';
+                messageEl.style.color = 'var(--success)';
+            } else if (score >= 7) {
+                messageEl.textContent = '👍 Хорошо! Есть небольшие пробелы — повторите свойства информации.';
+                messageEl.style.color = 'var(--navy)';
+            } else if (score >= 5) {
+                messageEl.textContent = '🤔 Удовлетворительно. Рекомендуется повторить материал.';
+                messageEl.style.color = 'var(--accent)';
+            } else {
+                messageEl.textContent = '📚 Нужно повторить тему. Обратите внимание на различие данных и информации.';
+                messageEl.style.color = 'var(--error)';
+            }
+            
+            detailsEl.innerHTML = `<strong>Разбор:</strong><br>${details.join('<br>')}`;
+            resultEl.classList.add('show');
+            
+            // Прокрутка к результатам
+            resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            
+            // Сохраняем результаты для отправки
+            window.quizResults = { score, total: quizQuestions.length, details };
+        }
+
+        // ==================== ОТПРАВКА НА ПОЧТУ ====================
+        async function sendResults() {
+            const name = document.getElementById('student-name').value.trim();
+            const email = document.getElementById('student-email').value.trim();
+            const comment = document.getElementById('student-comment').value.trim();
+            const statusEl = document.getElementById('email-status');
+            
+            // Валидация
+            if (!name || !email) {
+                statusEl.textContent = '⚠️ Заполните имя и email';
+                statusEl.style.color = 'var(--error)';
+                return;
+            }
+            if (!window.quizResults) {
+                statusEl.textContent = '⚠️ Сначала пройдите тест';
+                statusEl.style.color = 'var(--error)';
+                return;
+            }
+            if (EMAILJS_PUBLIC_KEY === "YOUR_PUBLIC_KEY") {
+                statusEl.innerHTML = '⚙️ <strong>Настройте EmailJS:</strong> замените YOUR_PUBLIC_KEY, SERVICE_ID и TEMPLATE_ID в коде. <a href="https://www.emailjs.com/" target="_blank" style="color: var(--accent);">Инструкция</a>';
+                statusEl.style.color = 'var(--steel)';
+                return;
+            }
+            
+            // Подготовка данных
+            const templateParams = {
+                name: name,
+                email: email,
+                score: `${window.quizResults.score}/${window.quizResults.total}`,
+                answers: window.quizResults.details.join('\n'),
+                comment: comment || '—',
+                to_email: 'infosimply2015@gmail.com'
+            };
+            
+            // Отправка
+            statusEl.textContent = '📤 Отправка...';
+            statusEl.style.color = 'var(--steel)';
+            
+            try {
+                await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, templateParams);
+                statusEl.textContent = '✅ Результаты отправлены на infosimply2015@gmail.com!';
+                statusEl.style.color = 'var(--success)';
+                
+                // Блокируем повторную отправку
+                document.getElementById('send-email').disabled = true;
+            } catch (error) {
+                console.error('EmailJS error:', error);
+                statusEl.textContent = `❌ Ошибка отправки: ${error.text || error.message}. Проверьте консоль.`;
+                statusEl.style.color = 'var(--error)';
+            }
+        }
+
+        // ==================== СОЕДИНИТЕЛЬНЫЕ ЛИНИИ ====================
+        function drawConnectors() {
+            const svg = document.getElementById('main-svg');
+            const center = document.querySelector('.main-bubble');
+            const cards = document.querySelectorAll('.info-card:not(.summary-card)');
+            
+            // Очистка старых линий
+            svg.querySelectorAll('.connector').forEach(c => c.remove());
+            
+            if (!center) return;
+            
+            const centerRect = center.getBoundingClientRect();
+            const centerX = centerRect.left + centerRect.width / 2 + window.scrollX;
+            const centerY = centerRect.bottom + window.scrollY;
+            
+            cards.forEach((card, index) => {
+                const rect = card.getBoundingClientRect();
+                const cardX = rect.left + rect.width / 2 + window.scrollX;
+                const cardY = rect.top + window.scrollY;
+                
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                
+                // Кривая Безье для плавной линии
+                const startX = centerX, startY = centerY;
+                const endX = cardX, endY = cardY;
+                const cp1x = startX, cp1y = startY + (endY - startY) / 2;
+                const cp2x = endX, cp2y = endY - (endY - startY) / 3;
+                
+                path.setAttribute('d', `M ${startX} ${startY} C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${endX} ${endY}`);
+                path.setAttribute('class', 'connector');
+                path.style.strokeDasharray = '1000';
+                path.style.strokeDashoffset = '1000';
+                
+                svg.appendChild(path);
+                
+                // Анимация появления
+                setTimeout(() => {
+                    path.style.transition = 'stroke-dashoffset 1.2s ease-in-out';
+                    path.style.strokeDashoffset = '0';
+                }, 100 * index);
+            });
+        }
+
+        // ==================== ПАРАЛЛАКС ====================
+        function setupParallax() {
+            document.addEventListener('mousemove', (e) => {
+                const cards = document.querySelectorAll('.info-card:not(:hover)');
+                const mouseX = (e.clientX / window.innerWidth - 0.5) * 8;
+                const mouseY = (e.clientY / window.innerHeight - 0.5) * 8;
+                
+                cards.forEach((card, index) => {
+                    const depth = (index % 3 + 1) * 0.4;
+                    card.style.transform = `translate(${mouseX * depth}px, ${mouseY * depth}px) rotate(${depth * 0.3}deg)`;
+                });
+            });
+            
+            // Возврат в исходное положение при уходе мыши
+            document.addEventListener('mouseleave', () => {
+                document.querySelectorAll('.info-card').forEach(card => {
+                    card.style.transform = '';
+                });
+            });
+        }
+
+        // ==================== УТИЛИТЫ ====================
+        // Перерисовка линий при изменении размера окна
+        let resizeTimeout;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(drawConnectors, 200);
+        });
+    </script>
+</body>
+</html>
